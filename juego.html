@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🔥 TRUCO ARGENTINO: DUELO FINAL 🔥</title>
+<style>
+    :root { 
+        --gold: #ffca28; 
+        --red: #d32f2f; 
+        --blue: #1976d2; 
+        --wood: #4e342e;
+        --fire: #ff3d00;
+    }
+    
+    body { 
+        margin: 0; 
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: #2e7d32 url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?q=80&w=1920') no-repeat center center fixed;
+        background-size: cover; 
+        height: 100vh;
+        display: flex; 
+        justify-content: center; 
+        align-items: center; 
+        overflow: hidden;
+    }
+    
+    /* Efecto infierno para Vale 4 */
+    body.modo-diablo::after {
+        content: "🔥"; 
+        position: absolute; 
+        top:0; left:0; right:0; bottom:0;
+        box-shadow: inset 0 0 100px 50px rgba(255, 69, 0, 0.6);
+        pointer-events: none; 
+        z-index: 900; 
+        animation: pulseFire 1s infinite alternate;
+        font-size: 8rem;
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+    @keyframes pulseFire { 
+        from { opacity: 0.5; filter: hue-rotate(0deg); } 
+        to { opacity: 1; filter: hue-rotate(20deg); } 
+    }
+
+    #mesa { 
+        width: 95%; max-width: 500px; height: 95vh; max-height: 800px;
+        background: #3e2723 url('https://www.transparenttextures.com/patterns/wood-pattern.png');
+        border: 6px solid #281912; border-radius: 15px; 
+        padding: 10px; box-sizing: border-box; 
+        display: flex; flex-direction: column; justify-content: space-between;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.8); position: relative; z-index: 10;
+    }
+    
+    /* Marcador */
+    #tablero { 
+        display: flex; justify-content: space-around; 
+        background: rgba(0,0,0,0.8); border: 2px solid var(--gold); 
+        border-radius: 8px; padding: 5px; color: white; margin-bottom: 10px;
+    }
+    .score-box { text-align: center; }
+    .score-num { 
+        font-size: 1.5rem; 
+        color: var(--gold); 
+        font-weight: bold;
+        transition: all 0.3s;
+    }
+    .score-num.punto-nuevo {
+        animation: puntoBrilla 0.6s ease-in-out;
+    }
+    @keyframes puntoBrilla {
+        0%, 100% { transform: scale(1); color: var(--gold); }
+        50% { transform: scale(1.4); color: #fff; text-shadow: 0 0 20px var(--gold); }
+    }
+    
+    /* Chat (Burbujas de texto) */
+    .chat-box { 
+        min-height: 40px; padding: 5px 10px; border-radius: 10px; 
+        display: flex; align-items: center; justify-content: center; 
+        font-weight: bold; font-size: 0.95rem; text-align: center;
+        border: 1px solid rgba(255,255,255,0.3);
+        margin: 5px 0; box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+        word-wrap: break-word; white-space: normal;
+        transition: all 0.3s;
+    }
+    #textoBot { background: #263238; color: #ff8a80; }
+    #textoJugador { background: #263238; color: #80d8ff; }
+
+    /* Área de Cartas */
+    .area-cartas { display: flex; justify-content: center; gap: 8px; height: 110px; align-items: center; }
+    
+    .carta { 
+        width: 70px; height: 105px; border-radius: 6px; border: 1px solid #000; 
+        background: white; color: black; 
+        display: flex; flex-direction: column; justify-content: center; align-items: center;
+        font-weight: bold; font-size: 1rem; cursor: pointer; 
+        box-shadow: 2px 2px 5px rgba(0,0,0,0.5); 
+        transition: transform 0.2s, box-shadow 0.2s;
+        position: relative;
+    }
+    .carta:hover:not(.bot-card) { 
+        transform: translateY(-10px) scale(1.05); 
+        box-shadow: 0 8px 15px rgba(0,0,0,0.8);
+        z-index: 10;
+    }
+    .carta span { pointer-events: none; text-align: center; line-height: 1; }
+    
+    /* Reverso Bot */
+    .bot-card { 
+        background: linear-gradient(135deg, #1a237e 25%, #283593 25%, #283593 50%, #1a237e 50%, #1a237e 75%, #283593 75%); 
+        background-size: 10px 10px; 
+        color: transparent; 
+    }
+    .bot-card span { display: none; }
+    
+    /* Carta jugada en mesa */
+    #mesaCentral { 
+        flex-grow: 1; border: 2px dashed rgba(255,255,255,0.1); border-radius: 10px; 
+        margin: 5px 0; display: flex; justify-content: center; align-items: center; gap: 20px;
+    }
+    
+    .carta-mesa {
+        animation: cartaCae 0.4s ease-out;
+    }
+    @keyframes cartaCae {
+        from { transform: translateY(-100px) rotate(180deg); opacity: 0; }
+        to { transform: translateY(0) rotate(0); opacity: 1; }
+    }
+
+    /* Mensaje final de tantos */
+    #infoTantos {
+        position: absolute; top: 45%; left: 50%; transform: translate(-50%, -50%);
+        background: rgba(0,0,0,0.95); color: var(--gold); padding: 15px 25px;
+        border-radius: 10px; border: 3px solid var(--gold); font-size: 1.3rem;
+        display: none; z-index: 50; text-align: center; width: 80%;
+        box-shadow: 0 0 30px rgba(255,202,40,0.5);
+        animation: apareceTantos 0.5s ease-out;
+    }
+    @keyframes apareceTantos {
+        from { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+        to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    }
+
+    /* Controles */
+    .controles { display: flex; gap: 5px; justify-content: center; padding-top: 5px; }
+    button { 
+        flex: 1; padding: 12px 0; border: none; border-radius: 5px; font-weight: bold; 
+        color: white; cursor: pointer; font-size: 0.85rem; text-transform: uppercase;
+        box-shadow: 0 4px #000; transition: 0.1s;
+    }
+    button:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 6px #000;
+    }
+    button:active { transform: translateY(3px); box-shadow: 0 1px #000; }
+    button:disabled { background: #555 !important; opacity: 0.5; pointer-events: none; }
+    
+    .btn-envido { background: #388e3c; }
+    .btn-truco { background: #1976d2; }
+    .btn-mazo { background: #d32f2f; }
+    .btn-accion { background: var(--gold); color: black; margin: 5px; }
+
+    /* Popups */
+    #overlay { 
+        display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+        background: rgba(0,0,0,0.85); z-index: 100; flex-direction: column; 
+        justify-content: center; align-items: center; 
+    }
+    .popup-content { 
+        background: #212121; padding: 25px; border-radius: 10px; text-align: center; 
+        border: 2px solid var(--fire); color: white; width: 80%; max-width: 300px;
+        animation: popupEntra 0.3s ease-out;
+    }
+    @keyframes popupEntra {
+        from { transform: scale(0.5) rotate(-10deg); opacity: 0; }
+        to { transform: scale(1) rotate(0); opacity: 1; }
+    }
+    
+    /* Animaciones */
+    .shake { animation: shakeAnim 0.4s ease-in-out; }
+    @keyframes shakeAnim { 
+        0%,100%{transform:translateX(0)} 
+        25%{transform:translateX(-8px) rotate(-3deg)} 
+        75%{transform:translateX(8px) rotate(3deg)} 
+    }
+    
+    /* Efecto cuando alguien canta */
+    .canto-flash {
+        animation: cantoFlash 0.5s ease-out;
+    }
+    @keyframes cantoFlash {
+        0% { box-shadow: 0 0 0 rgba(255,202,40,0.8); }
+        50% { box-shadow: 0 0 40px 20px rgba(255,202,40,0.8); }
+        100% { box-shadow: 0 0 0 rgba(255,202,40,0); }
+    }
+</style>
+</head>
+<body>
+
+<div id="mesa">
+    <div>
+        <div id="tablero">
+            <div class="score-box">VOS <div id="ptsJugador" class="score-num">0</div></div>
+            <div class="score-box">BOT <div id="ptsBot" class="score-num">0</div></div>
+        </div>
+        <div id="textoBot" class="chat-box">🤖 ...</div>
+        <div id="cartasBot" class="area-cartas"></div>
+    </div>
+
+    <div id="mesaCentral"></div>
+    <div id="infoTantos"></div>
+
+    <div>
+        <div id="textoJugador" class="chat-box">👤 ...</div>
+        <div id="cartasJugador" class="area-cartas"></div>
+        <div class="controles">
+            <button id="btnEnvido" class="btn-envido" onclick="cantar('envido')">ENVIDO</button>
+            <button id="btnTruco" class="btn-truco" onclick="cantar('truco')">TRUCO</button>
+            <button class="btn-mazo" onclick="irseMazo()">MAZO</button>
+        </div>
+    </div>
+</div>
+
+<div id="overlay">
+    <div class="popup-content">
+        <h2 id="popupTitulo" style="margin-top:0; color:var(--gold)"></h2>
+        <p id="popupMensaje"></p>
+        <div id="popupBotones" style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;"></div>
+    </div>
+</div>
+
+<script>
+/* --- CONFIGURACIÓN --- */
+const palos = ["ESPADA", "BASTO", "ORO", "COPA"];
+const nums = ["1", "2", "3", "4", "5", "6", "7", "10", "11", "12"];
+const valorTruco = {
+    "1ESPADA":14, "1BASTO":13, "7ESPADA":12, "7ORO":11, 
+    "3":10, "2":9, "1ORO":8, "1COPA":8, "12":7, "11":6, "10":5, 
+    "7BASTO":4, "7COPA":4, "6":3, "5":2, "4":1
+};
+
+let mazo=[], manoJ=[], manoB=[];
+let ptsJ=0, ptsB=0;
+let mesa={j:null, b:null}, vueltas={j:0, b:0, n:1};
+let estado="jugando", turno="jugador";
+let cantos={envido:false, envidoJugado:false, truco:0, quienCantoTruco:null, ptsTruco:1};
+let tantosCantados = {j: 0, b: 0};
+
+/* --- LÓGICA --- */
+
+function iniciarMano() {
+    if(ptsJ>=15 || ptsB>=15) return finPartido();
+    
+    document.body.classList.remove("modo-diablo");
+    document.getElementById("infoTantos").style.display = "none";
+    document.getElementById("mesaCentral").innerHTML = "";
+    
+    // Barajar
+    mazo=[]; palos.forEach(p=>nums.forEach(n=>mazo.push({n,p})));
+    mazo.sort(()=>Math.random()-0.5);
+    manoJ=mazo.splice(0,3); manoB=mazo.splice(0,3);
+    
+    // Reset vars
+    mesa={j:null, b:null}; vueltas={j:0, b:0, n:1};
+    cantos={envido:false, envidoJugado:false, truco:0, quienCantoTruco:null, ptsTruco:1};
+    estado="jugando";
+    
+    renderUI();
+    hablar("textoBot", "🤖 Barajando...", false);
+    
+    tantosCantados.j = calcEnvido(manoJ);
+    tantosCantados.b = calcEnvido(manoB);
+
+    turno = Math.random()<0.5 ? "jugador":"bot";
+    if(turno==="bot") setTimeout(iaBot, 1000);
+    else hablar("textoBot", "¡Dale, jugá!", false);
+}
+
+function calcValor(c) {
+    return valorTruco[c.n+c.p] || valorTruco[c.n] || 0;
+}
+
+function calcEnvido(mano) {
+    let max = 0;
+    palos.forEach(p => {
+        let delPalo = mano.filter(c=>c.p===p).map(c=> (["10","11","12"].includes(c.n)?0:parseInt(c.n)));
+        if(delPalo.length>=2) {
+            delPalo.sort((a,b)=>b-a);
+            max = Math.max(max, delPalo[0]+delPalo[1]+20);
+        }
+    });
+    if(max===0) {
+        let singles = mano.map(c=> (["10","11","12"].includes(c.n)?0:parseInt(c.n)));
+        max = Math.max(...singles);
+    }
+    return max;
+}
+
+function jugarCarta(i) {
+    if(estado!=="jugando" || turno!=="jugador") return;
+    mesa.j = manoJ.splice(i,1)[0];
+    renderUI();
+    mostrarEnMesa(mesa.j, "jugador");
+    
+    if(mesa.b) setTimeout(resolverVuelta, 1000);
+    else { turno="bot"; setTimeout(iaBot, 1000); }
+}
+
+function iaBot() {
+    if(estado!=="jugando") return;
+
+    // 1. Envido (Solo 1ra vuelta)
+    if(vueltas.n===1 && !cantos.envido && manoB.length===3) {
+        let misTantos = calcEnvido(manoB);
+        if(misTantos>26 || Math.random()<0.2) {
+            cantarAccion("envido", "bot"); return;
+        }
+    }
+
+    // 2. Truco
+    if(cantos.quienCantoTruco!=="bot" && cantos.truco<3) {
+        let poder = manoB.reduce((a,c)=>a+calcValor(c),0);
+        if(poder>22 || Math.random()<0.15) {
+            cantarAccion("truco", "bot"); return;
+        }
+    }
+
+    // 3. Jugar Carta
+    let carta;
+    if(!mesa.j) {
+        carta = manoB.splice(Math.floor(Math.random()*manoB.length), 1)[0];
+    } else {
+        let vJ = calcValor(mesa.j);
+        let posibles = manoB.filter(c=>calcValor(c)>vJ).sort((a,b)=>calcValor(a)-calcValor(b));
+        
+        if(posibles.length>0) carta = manoB.splice(manoB.indexOf(posibles[0]), 1)[0];
+        else {
+            manoB.sort((a,b)=>calcValor(a)-calcValor(b));
+            carta = manoB.splice(0,1)[0];
+        }
+    }
+    
+    mesa.b = carta;
+    renderUI();
+    mostrarEnMesa(mesa.b, "bot");
+    
+    if(mesa.j) setTimeout(resolverVuelta, 1000);
+    else turno="jugador";
+}
+
+function resolverVuelta() {
+    let vJ = calcValor(mesa.j);
+    let vB = calcValor(mesa.b);
+    let ganador = "";
+    
+    if(vJ > vB) { ganador="jugador"; vueltas.j++; hablar("textoBot", "¡Qué suerte!", false); }
+    else if(vB > vJ) { ganador="bot"; vueltas.b++; hablar("textoBot", "¡ADENTRO!", false); }
+    else { ganador="parda"; vueltas.j++; vueltas.b++; hablar("textoBot", "Parda.", false); }
+    
+    setTimeout(()=>{
+        document.getElementById("mesaCentral").innerHTML="";
+        mesa={j:null, b:null}; vueltas.n++;
+        
+        if((vueltas.j>=2 && vueltas.j>vueltas.b) || (vueltas.n>3 && vueltas.j>vueltas.b)) finalizarMano("jugador");
+        else if((vueltas.b>=2 && vueltas.b>vueltas.j) || (vueltas.n>3 && vueltas.b>vueltas.j)) finalizarMano("bot");
+        else if(vueltas.j===2 && vueltas.b===2) finalizarMano(ganador==="jugador"?"jugador":"bot");
+        else {
+            turno = ganador==="parda" ? turno : ganador;
+            if(turno==="bot") iaBot();
+            renderUI();
+        }
+    }, 1200);
+}
+
+function finalizarMano(ganador) {
+    let ptsAntesJ = ptsJ;
+    let ptsAntesB = ptsB;
+    
+    if(ganador==="jugador") ptsJ+=cantos.ptsTruco;
+    else ptsB+=cantos.ptsTruco;
+    
+    renderUI();
+    
+    // Animar puntos nuevos
+    if(ptsJ !== ptsAntesJ) document.getElementById("ptsJugador").classList.add("punto-nuevo");
+    if(ptsB !== ptsAntesB) document.getElementById("ptsBot").classList.add("punto-nuevo");
+    setTimeout(()=>{
+        document.getElementById("ptsJugador").classList.remove("punto-nuevo");
+        document.getElementById("ptsBot").classList.remove("punto-nuevo");
+    }, 600);
+    
+    revelarCartasBot();
+
+    // Solo mostrar tantos si se jugó el envido
+    if(cantos.envidoJugado) {
+        let msg = `Acá están mis ${tantosCantados.b} de tanto.`;
+        hablar("textoBot", msg, true);
+        hablar("textoJugador", `Acá están mis ${tantosCantados.j}.`, false);
+        
+        let aviso = document.getElementById("infoTantos");
+        aviso.innerHTML = `BOT: ${tantosCantados.b} pts<br>VOS: ${tantosCantados.j} pts`;
+        aviso.style.display = "block";
+    } else {
+        hablar("textoBot", "¡Terminó la mano!", false);
+        hablar("textoJugador", "", false);
+    }
+
+    setTimeout(iniciarMano, 3000);
+}
+
+function cantarAccion(tipo, quien) {
+    // NO cambiar el estado aquí, solo hacer la animación
+    document.getElementById("mesa").classList.add("shake");
+    document.getElementById("mesa").classList.add("canto-flash");
+    setTimeout(()=>{
+        document.getElementById("mesa").classList.remove("shake");
+        document.getElementById("mesa").classList.remove("canto-flash");
+    }, 500);
+
+    if(tipo==="envido") {
+        if(quien==="jugador") {
+            hablar("textoJugador", "¡ENVIDO!", true);
+            estado = "esperando";
+            setTimeout(()=>{
+                let bt = calcEnvido(manoB);
+                if(bt > 25 || Math.random()<0.3) {
+                    hablar("textoBot", "¡QUIERO! Tengo " + bt, true);
+                    let jt = calcEnvido(manoJ);
+                    hablar("textoJugador", "Yo tengo " + jt, false);
+                    cantos.envidoJugado = true; // Marcar que se jugó
+                    if(bt > jt) {
+                        ptsB+=2;
+                        document.getElementById("ptsBot").classList.add("punto-nuevo");
+                    } else {
+                        ptsJ+=2;
+                        document.getElementById("ptsJugador").classList.add("punto-nuevo");
+                    }
+                    setTimeout(()=>{
+                        document.getElementById("ptsJugador").classList.remove("punto-nuevo");
+                        document.getElementById("ptsBot").classList.remove("punto-nuevo");
+                    }, 600);
+                } else {
+                    hablar("textoBot", "No quiero.", false);
+                    ptsJ+=1;
+                    document.getElementById("ptsJugador").classList.add("punto-nuevo");
+                    setTimeout(()=>document.getElementById("ptsJugador").classList.remove("punto-nuevo"), 600);
+                }
+                cantos.envido=true; 
+                estado="jugando";
+                renderUI();
+                if(turno==="bot") setTimeout(iaBot, 500);
+            }, 1500);
+        } else {
+            hablar("textoBot", "¡ENVIDO!", true);
+            mostrarPopup("EL BOT CANTÓ ENVIDO", "¿Querés?", 
+                [{txt:"QUIERO", val:true}, {txt:"NO QUIERO", val:false}], "envido");
+        }
+    }
+    
+    if(tipo==="truco") {
+        let lvls = ["TRUCO", "RETRUCO", "VALE 4"];
+        let grito = lvls[cantos.truco];
+        if(grito==="VALE 4") document.body.classList.add("modo-diablo");
+
+        if(quien==="jugador") {
+            hablar("textoJugador", "¡"+grito+"!", true);
+            cantos.quienCantoTruco = "jugador";
+            estado = "esperando";
+            setTimeout(()=>{
+                let poder = manoB.reduce((a,c)=>a+calcValor(c),0);
+                if(poder > 18 || Math.random()<0.3) {
+                    hablar("textoBot", "¡QUIERO!", true);
+                    cantos.truco++; 
+                    cantos.ptsTruco=cantos.truco+1; 
+                    estado="jugando";
+                    renderUI();
+                    if(turno==="bot") setTimeout(iaBot, 500);
+                } else {
+                    hablar("textoBot", "Me achico.", false);
+                    ptsJ+=cantos.ptsTruco;
+                    document.getElementById("ptsJugador").classList.add("punto-nuevo");
+                    setTimeout(()=>document.getElementById("ptsJugador").classList.remove("punto-nuevo"), 600);
+                    finalizarMano("jugador");
+                }
+            }, 1500);
+        } else {
+            hablar("textoBot", "¡"+grito+"!", true);
+            cantos.quienCantoTruco = "bot";
+            mostrarPopup("EL BOT CANTÓ "+grito, "¿Te la bancás?", 
+                [{txt:"QUIERO", val:true}, {txt:"NO QUIERO", val:false}], "truco");
+        }
+    }
+}
+
+function responderUsuario(acepta, tipo) {
+    cerrarPopup();
+    if(tipo==="envido") {
+        if(acepta) {
+            let jt = calcEnvido(manoJ);
+            hablar("textoJugador", "¡QUIERO! Tengo " + jt, true);
+            let bt = calcEnvido(manoB);
+            hablar("textoBot", "Yo tengo " + bt, false);
+            cantos.envidoJugado = true; // Marcar que se jugó
+            if(jt > bt) {
+                ptsJ+=2;
+                document.getElementById("ptsJugador").classList.add("punto-nuevo");
+            } else {
+                ptsB+=2;
+                document.getElementById("ptsBot").classList.add("punto-nuevo");
+            }
+            setTimeout(()=>{
+                document.getElementById("ptsJugador").classList.remove("punto-nuevo");
+                document.getElementById("ptsBot").classList.remove("punto-nuevo");
+            }, 600);
+        } else {
+            hablar("textoJugador", "No quiero.", false);
+            ptsB+=1;
+            document.getElementById("ptsBot").classList.add("punto-nuevo");
+            setTimeout(()=>document.getElementById("ptsBot").classList.remove("punto-nuevo"), 600);
+        }
+        cantos.envido=true; 
+        estado="jugando";
+        renderUI();
+        if(turno==="bot") setTimeout(iaBot, 500);
+    } else {
+        if(acepta) {
+            hablar("textoJugador", "¡QUIERO!", true);
+            cantos.truco++; 
+            cantos.ptsTruco=cantos.truco+1;
+            if(cantos.truco===3) document.body.classList.add("modo-diablo");
+            estado="jugando";
+            renderUI();
+            if(turno==="bot") setTimeout(iaBot, 500);
+        } else {
+            hablar("textoJugador", "No quiero.", false);
+            ptsB+=cantos.ptsTruco;
+            document.getElementById("ptsBot").classList.add("punto-nuevo");
+            setTimeout(()=>document.getElementById("ptsBot").classList.remove("punto-nuevo"), 600);
+            finalizarMano("bot");
+        }
+    }
+}
+
+function irseMazo() {
+    hablar("textoJugador", "Me voy al mazo.", false);
+    ptsB += cantos.ptsTruco;
+    finalizarMano("bot");
+}
+
+function cantar(tipo) {
+    if(estado!=="jugando" || turno!=="jugador") return;
+    cantarAccion(tipo, "jugador");
+}
+
+/* --- UI HELPERS --- */
+
+function renderUI() {
+    document.getElementById("ptsJugador").innerText = ptsJ;
+    document.getElementById("ptsBot").innerText = ptsB;
+    
+    let divJ = document.getElementById("cartasJugador");
+    divJ.innerHTML = "";
+    manoJ.forEach((c,i)=>{
+        let d = document.createElement("div"); d.className="carta";
+        d.innerHTML = `<span>${c.n}<br>${c.p}</span>`;
+        d.onclick=()=>jugarCarta(i);
+        divJ.appendChild(d);
+    });
+
+    let divB = document.getElementById("cartasBot");
+    divB.innerHTML = "";
+    manoB.forEach((c)=>{
+        let d = document.createElement("div"); 
+        d.className="carta bot-card";
+        d.dataset.n = c.n; d.dataset.p = c.p;
+        d.innerHTML = `<span>${c.n}<br>${c.p}</span>`;
+        divB.appendChild(d);
+    });
+    
+    let lvls = ["TRUCO", "RETRUCO", "VALE 4", "MAX"];
+    document.getElementById("btnTruco").innerText = lvls[cantos.truco];
+    document.getElementById("btnTruco").disabled = (cantos.quienCantoTruco==="jugador" || cantos.truco>=3);
+    document.getElementById("btnEnvido").disabled = (vueltas.n>1 || cantos.envido);
+}
+
+function revelarCartasBot() {
+    let cartas = document.querySelectorAll("#cartasBot .carta");
+    cartas.forEach(c => c.classList.remove("bot-card"));
+}
+
+function mostrarEnMesa(c, quien) {
+    let d = document.createElement("div"); 
+    d.className="carta carta-mesa";
+    d.innerHTML = `<span>${c.n}<br>${c.p}</span>`;
+    document.getElementById("mesaCentral").appendChild(d);
+}
+
+function hablar(id, txt, anim) {
+    let el = document.getElementById(id);
+    el.innerText = txt;
+    if(anim) {
+        el.style.transform = "scale(1.1)";
+        setTimeout(()=>el.style.transform="scale(1)", 300);
+    }
+}
+
+function mostrarPopup(tit, msg, btns, tipo) {
+    document.getElementById("popupTitulo").innerText = tit;
+    document.getElementById("popupMensaje").innerText = msg;
+    let div = document.getElementById("popupBotones");
+    div.innerHTML = "";
+    btns.forEach(b => {
+        let btn = document.createElement("button");
+        btn.className = "btn-accion";
+        btn.innerText = b.txt;
+        btn.onclick = () => responderUsuario(b.val, tipo);
+        div.appendChild(btn);
+    });
+    document.getElementById("overlay").style.display = "flex";
+}
+
+function cerrarPopup() { document.getElementById("overlay").style.display = "none"; }
+
+function finPartido() {
+    let gana = ptsJ>=15;
+    mostrarPopup(gana?"¡GANASTE! 🎉":"¡PERDISTE! 💀", 
+        gana?"Sos el rey del campo.":"Te falta calle, pibe.", 
+        [{txt:"JUGAR OTRA", val:true}], "fin");
+    
+    let btn = document.querySelector("#popupBotones button");
+    btn.onclick = () => { ptsJ=0; ptsB=0; cerrarPopup(); iniciarMano(); };
+}
+
+iniciarMano();
+</script>
+</body>
+</html>
